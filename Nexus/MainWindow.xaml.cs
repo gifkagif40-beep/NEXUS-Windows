@@ -46,6 +46,12 @@ public partial class MainWindow : Window
     }
     private void ShowPage(string title,string subtitle,string body)
     {
+        if (body != "gaming" && AutoCloseToggle?.IsChecked == true)
+        {
+            AutoCloseToggle.IsChecked = false;
+            _autoCloseTimer.Stop();
+            _closeRequestsSent.Clear();
+        }
         PageTitle.Text=title; PageSubtitle.Text=subtitle; SectionTitle.Text=title;
         OverviewPanel.Visibility=Visibility.Collapsed; ProcessList.Visibility=Visibility.Collapsed;
         StorageList.Visibility=Visibility.Collapsed; GameModePanel.Visibility=Visibility.Collapsed;
