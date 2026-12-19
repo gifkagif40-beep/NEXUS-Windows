@@ -20,3 +20,5 @@ dotnet run --project Nexus/Nexus.csproj
 Pushes to main and manual dispatch build a self-contained Windows x64 single-file executable. Download the `NEXUS-Windows-x64` artifact from the Actions run.
 
 This is an early prototype. Temperature sensors, tray integration, workspaces, installer and additional diagnostics are not implemented yet.
+
+The first CI compile exposed a WPF-only XAML property mismatch; the property has been removed and the build is being retried.
