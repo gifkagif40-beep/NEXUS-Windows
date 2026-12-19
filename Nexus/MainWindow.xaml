@@ -5,7 +5,7 @@
 </Window.Resources>
 <Grid Margin="18"><Grid.ColumnDefinitions><ColumnDefinition Width="218"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
  <Border Grid.Column="0" Background="#12161B" BorderBrush="#272E36" BorderThickness="1" CornerRadius="14" Padding="14"><DockPanel>
-  <StackPanel DockPanel.Dock="Top"><StackPanel Orientation="Horizontal" Margin="4,7,0,3"><Border Width="30" Height="30" CornerRadius="9" BorderBrush="#687583" BorderThickness="1" Background="#252D36" Margin="0,0,10,0"><TextBlock Text="N" FontWeight="Bold" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><StackPanel><TextBlock Text="NEXUS" FontSize="17" FontWeight="Bold" CharacterSpacing="130"/><TextBlock Text="SYSTEM COMPANION" FontSize="8" Foreground="#788491" CharacterSpacing="110"/></StackPanel></StackPanel>
+  <StackPanel DockPanel.Dock="Top"><StackPanel Orientation="Horizontal" Margin="4,7,0,3"><Border Width="30" Height="30" CornerRadius="9" BorderBrush="#687583" BorderThickness="1" Background="#252D36" Margin="0,0,10,0"><TextBlock Text="N" FontWeight="Bold" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><StackPanel><TextBlock Text="NEXUS" FontSize="17" FontWeight="Bold"/><TextBlock Text="SYSTEM COMPANION" FontSize="8" Foreground="#788491"/></StackPanel></StackPanel>
    <TextBlock Text="РАБОЧЕЕ ПРОСТРАНСТВО" Style="{StaticResource Label}" Margin="5,30,0,10"/>
    <Button Style="{StaticResource GlassButton}" Content="▦   Обзор" HorizontalContentAlignment="Left" Margin="0,0,0,7" Click="Overview_Click"/>
    <Button Style="{StaticResource GlassButton}" Content="⌁   Процессы" HorizontalContentAlignment="Left" Margin="0,0,0,7" Click="Processes_Click"/>
