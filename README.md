@@ -21,4 +21,4 @@ Pushes to main and manual dispatch build a self-contained Windows x64 single-fil
 
 This is an early prototype. Temperature sensors, tray integration, workspaces, installer and additional diagnostics are not implemented yet.
 
-The first CI compile exposed a WPF-only XAML property mismatch; the property has been removed and the build is being retried.
+XAML element nesting corrected for the next CI attempt.
