@@ -14,6 +14,8 @@ public partial class MainWindow : Window
 {
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(3) };
     private readonly PerformanceSampler _sampler = new();
+    private readonly DispatcherTimer _autoCloseTimer = new() { Interval = TimeSpan.FromSeconds(10) };
+    private readonly HashSet<int> _closeRequestsSent = new();
     private readonly Dictionary<string,string> _safeCandidates = new(StringComparer.OrdinalIgnoreCase)
     {
         ["OneDrive"]="Microsoft OneDrive sync client",
@@ -30,7 +32,8 @@ public partial class MainWindow : Window
         InitializeComponent();
         _timer.Tick += (_, _) => RefreshStats();
         Loaded += (_, _) => { RefreshStats(); _timer.Start(); };
-        Closed += (_, _) => _timer.Stop();
+        _autoCloseTimer.Tick += (_, _) => AutoCloseSelectedCandidates();
+        Closed += (_, _) => { _timer.Stop(); _autoCloseTimer.Stop(); };
     }
     private void RefreshStats()
     {
@@ -46,11 +49,11 @@ public partial class MainWindow : Window
         PageTitle.Text=title; PageSubtitle.Text=subtitle; SectionTitle.Text=title;
         OverviewPanel.Visibility=Visibility.Collapsed; ProcessList.Visibility=Visibility.Collapsed;
         StorageList.Visibility=Visibility.Collapsed; GameModePanel.Visibility=Visibility.Collapsed;
-        SettingsPanel.Visibility=Visibility.Collapsed; StatusText.Text="●  СИСТЕМА ГОТОВА";
+        SettingsPanel.Visibility=Visibility.Collapsed; StatusText.Text="NEXUS  /  LOCAL";
         OverviewPanel.Visibility=body=="overview"?Visibility.Visible:Visibility.Collapsed;
         if(body=="processes") ProcessList.Visibility=Visibility.Visible;
         if(body=="storage") StorageList.Visibility=Visibility.Visible;
-        if(body=="gaming") { GameModePanel.Visibility=Visibility.Visible; StatusText.Text="●  БЕЗОПАСНЫЙ ИГРОВОЙ РЕЖИМ"; BuildGameCandidates(); }
+        if(body=="gaming") { GameModePanel.Visibility=Visibility.Visible; StatusText.Text="NEXUS  /  GAME MODE"; BuildGameCandidates(); }
         if(body=="settings") SettingsPanel.Visibility=Visibility.Visible;
     }
     private void Overview_Click(object sender,RoutedEventArgs e) => ShowPage("Система под контролем","Показатели и управление производительностью компьютера.","overview");
@@ -92,25 +95,78 @@ public partial class MainWindow : Window
             GameCandidates.Children.Add(cb); _candidateChecks.Add(cb);
         }
     }
-    private void Optimize_Click(object sender,RoutedEventArgs e)
+    private void AutoCloseToggle_Changed(object sender,RoutedEventArgs e)
     {
-        var selected=_candidateChecks.Where(c=>c.IsChecked==true && c.IsEnabled).Select(c=>(string)c.Tag).ToList();
-        if(selected.Count==0){MessageBox.Show("Сначала отметь запущенные приложения, которые точно не нужны во время игры.","NEXUS — игровой режим",MessageBoxButton.OK,MessageBoxImage.Information);return;}
-        var names=string.Join(Environment.NewLine,selected.Select(x=>"• "+_safeCandidates[x]));
-        var answer=MessageBox.Show("NEXUS попросит эти приложения закрыться обычным способом:"+Environment.NewLine+Environment.NewLine+names+Environment.NewLine+Environment.NewLine+"Сохрани документы перед продолжением. Принудительное завершение не выполняется.","Подтверждение оптимизации",MessageBoxButton.YesNo,MessageBoxImage.Warning);
-        if(answer!=MessageBoxResult.Yes)return;
-        int requested=0,skipped=0;
-        foreach(var name in selected)
+        if (AutoCloseToggle.IsChecked == true)
         {
-            foreach(var p in Process.GetProcessesByName(name))
+            _closeRequestsSent.Clear();
+            _autoCloseTimer.Start();
+            AutoCloseSelectedCandidates();
+        }
+        else
+        {
+            _autoCloseTimer.Stop();
+            _closeRequestsSent.Clear();
+        }
+    }
+
+    private void AutoCloseSelectedCandidates()
+    {
+        if (AutoCloseToggle?.IsChecked != true) return;
+        var selected = _candidateChecks
+            .Where(c => c.IsChecked == true && c.IsEnabled)
+            .Select(c => (string)c.Tag)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (selected.Count == 0) return;
+
+        int requested = 0;
+        foreach (var name in selected)
+        {
+            foreach (var process in Process.GetProcessesByName(name))
             {
-                try { if(p.MainWindowHandle!=IntPtr.Zero && p.CloseMainWindow()) requested++; else skipped++; }
-                catch { skipped++; }
-                finally { p.Dispose(); }
+                try
+                {
+                    // Only known optional desktop apps are eligible. No services, drivers,
+                    // Windows components, elevated processes or force-kill operations.
+                    if (process.MainWindowHandle != IntPtr.Zero &&
+                        !_closeRequestsSent.Contains(process.Id) &&
+                        process.CloseMainWindow())
+                    {
+                        _closeRequestsSent.Add(process.Id);
+                        requested++;
+                    }
+                }
+                catch { /* inaccessible or already-exited process: leave it alone */ }
+                finally { process.Dispose(); }
             }
         }
-        MessageBox.Show($"Запрос на закрытие отправлен: {requested}. Пропущено (нет главного окна или нет доступа): {skipped}."+Environment.NewLine+Environment.NewLine+"NEXUS не завершал процессы принудительно. Проверь сохранение данных и перезапусти игру вручную.","NEXUS — результат",MessageBoxButton.OK,MessageBoxImage.Information);
-        BuildGameCandidates(); RefreshStats();
+        if (requested > 0)
+        {
+            UpdatedText.Text = $"Отправлен штатный запрос закрытия: {requested}";
+            RefreshStats();
+        }
+    }
+
+    private void Optimize_Click(object sender,RoutedEventArgs e)
+    {
+        var selected = _candidateChecks.Where(c => c.IsChecked == true && c.IsEnabled).ToList();
+        if (selected.Count == 0)
+        {
+            MessageBox.Show("Отметь запущенные приложения, которые действительно не нужны во время игры.",
+                "NEXUS — игровой режим", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        var names = string.Join(Environment.NewLine, selected.Select(c => "• " + _safeCandidates[(string)c.Tag]));
+        var answer = MessageBox.Show(
+            "Включить автоматическое сканирование и штатное закрытие выбранных приложений?\n\n" +
+            names + "\n\nNEXUS не будет завершать процессы принудительно. Приложения с несохранёнными данными могут показать собственный запрос.",
+            "NEXUS — игровой режим", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (answer != MessageBoxResult.Yes) return;
+        AutoCloseToggle.IsChecked = true;
+        MessageBox.Show("Автоматическое сканирование включено. NEXUS будет проверять выбранные приложения каждые 10 секунд и отправлять обычный запрос на закрытие, если они запущены.",
+            "NEXUS", MessageBoxButton.OK, MessageBoxImage.Information);
+        BuildGameCandidates();
+        RefreshStats();
     }
 }
 internal sealed class PerformanceSampler
