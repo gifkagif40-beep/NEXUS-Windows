@@ -165,7 +165,6 @@ public partial class MainWindow : Window
         AutoCloseToggle.IsChecked = true;
         MessageBox.Show("Автоматическое сканирование включено. NEXUS будет проверять выбранные приложения каждые 10 секунд и отправлять обычный запрос на закрытие, если они запущены.",
             "NEXUS", MessageBoxButton.OK, MessageBoxImage.Information);
-        BuildGameCandidates();
         RefreshStats();
     }
 }
